@@ -191,7 +191,7 @@ def generate_font(jp_style, eng_style, merged_style, italic=False):
     transform_half_width(jp_font, eng_font)
     # 規定の幅からはみ出したグリフサイズを縮小する
     down_scale_redundant_size_glyph(eng_font)
-    # ○ (U+25CB) と ◎ (U+25CE) を上下方向の中央に配置する
+    # ○ (U+25CB) と ◎ (U+25CE) を ─ (U+2500) と同じ高さに配置する
     center_vertical_glyphs(jp_font, eng_font)
 
     # 罫線を全角にする
@@ -763,11 +763,20 @@ def down_scale_redundant_size_glyph(eng_font):
 
 
 def center_vertical_glyphs(jp_font, eng_font):
-    """○ (U+25CB) と ◎ (U+25CE) を上下方向の中央に配置する"""
-    target_center_y = (EM_ASCENT - EM_DESCENT) / 2
+    """○ (U+25CB) と ◎ (U+25CE) を ─ (U+2500) と同じ高さの中央に配置する"""
+    target_center_y = None
+    for font in (eng_font, jp_font):
+        if 0x2500 in font and font[0x2500].isWorthOutputting():
+            bb = font[0x2500].boundingBox()
+            if bb[1] != bb[3]:
+                target_center_y = (bb[1] + bb[3]) / 2
+                break
+    if target_center_y is None:
+        target_center_y = (EM_ASCENT - EM_DESCENT) / 2
+
     for font in (eng_font, jp_font):
         for uni in (0x25CB, 0x25CE):
-            if uni in font:
+            if uni in font and font[uni].isWorthOutputting():
                 glyph = font[uni]
                 bb = glyph.boundingBox()
                 current_center_y = (bb[1] + bb[3]) / 2
