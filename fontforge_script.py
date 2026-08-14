@@ -191,6 +191,8 @@ def generate_font(jp_style, eng_style, merged_style, italic=False):
     transform_half_width(jp_font, eng_font)
     # 規定の幅からはみ出したグリフサイズを縮小する
     down_scale_redundant_size_glyph(eng_font)
+    # ○ (U+25CB) と ◎ (U+25CE) を上下方向の中央に配置する
+    center_vertical_glyphs(jp_font, eng_font)
 
     # 罫線を全角にする
     if not options.get("console"):
@@ -758,6 +760,19 @@ def down_scale_redundant_size_glyph(eng_font):
             )  # SHADE グリフ 0x2591 - 0x2593 は無視
         ):
             scale_glyph(glyph, 1 + (xmin / glyph.width) * 2, 1)
+
+
+def center_vertical_glyphs(jp_font, eng_font):
+    """○ (U+25CB) と ◎ (U+25CE) を上下方向の中央に配置する"""
+    target_center_y = (EM_ASCENT - EM_DESCENT) / 2
+    for font in (eng_font, jp_font):
+        for uni in (0x25CB, 0x25CE):
+            if uni in font:
+                glyph = font[uni]
+                bb = glyph.boundingBox()
+                current_center_y = (bb[1] + bb[3]) / 2
+                dy = target_center_y - current_center_y
+                glyph.transform(psMat.translate(0, dy))
 
 
 def scale_glyph(glyph, scale_x, scale_y):
